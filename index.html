@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyKit – IPC Heat & Spanish Verbs</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f0f1a;color:#fff;min-height:100vh}
+.header{background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:18px 28px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 20px rgba(0,0,0,0.4)}
+.logo{font-size:1.6rem;font-weight:900;letter-spacing:-1px}
+.logo span{color:#fbbf24}
+.badges{text-align:right}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.7rem;font-weight:800;letter-spacing:0.5px}
+.badge-yellow{background:#fbbf24;color:#1a1a2e}
+.badge-gray{background:rgba(255,255,255,0.15);color:#fff;margin-top:4px;display:block;font-size:0.65rem}
+
+.tabs{display:flex;gap:0;padding:0 28px}
+.tab{padding:13px 24px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:800;font-size:0.95rem;border:none;transition:all 0.2s;outline:none}
+.tab-ipc{background:#ef4444;color:#fff}
+.tab-spanish{background:#059669;color:#fff}
+.tab.dim{opacity:0.45;filter:brightness(0.6)}
+
+.content{padding:0 28px 40px}
+.panel{display:none}
+.panel.active{display:block}
+
+.modes{display:flex;gap:8px;padding:18px 0 4px;flex-wrap:wrap}
+.mbtn{padding:9px 20px;border-radius:10px;border:2px solid transparent;cursor:pointer;font-weight:800;font-size:0.85rem;transition:all 0.2s;outline:none}
+.mbtn-flash{background:#4f46e5;color:#fff}
+.mbtn-quiz{background:#ef4444;color:#fff}
+.mbtn-ref{background:#7c3aed;color:#fff}
+.mbtn.active-mode{outline:3px solid #fbbf24;outline-offset:2px}
+
+/* FLASHCARD */
+.fc-wrap{max-width:680px;margin:0 auto}
+.fc-stats{display:flex;gap:24px;justify-content:center;margin:16px 0 12px}
+.fc-stat{text-align:center}
+.fc-num{font-size:2rem;font-weight:900;color:#fbbf24;line-height:1}
+.fc-lbl{font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:#666;margin-top:2px}
+.pbar{width:100%;height:5px;background:#1e1e35;border-radius:3px;margin-bottom:14px;overflow:hidden}
+.pfill{height:100%;border-radius:3px;transition:width 0.4s;background:linear-gradient(90deg,#4f46e5,#a78bfa)}
+.fc-hint{text-align:center;color:#555;font-size:0.8rem;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:12px}
+.shuf-btn{background:#fbbf24;color:#1a1a2e;border:none;padding:5px 14px;border-radius:8px;cursor:pointer;font-weight:800;font-size:0.75rem}
+
+.flashcard{width:100%;height:280px;cursor:pointer;transform-style:preserve-3d;transition:transform 0.55s cubic-bezier(.4,0,.2,1);position:relative}
+.flashcard.flipped{transform:rotateY(180deg)}
+.cface{position:absolute;width:100%;height:100%;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cfront-ipc{background:linear-gradient(135deg,#312e81,#4f46e5)}
+.cback-ipc{background:linear-gradient(135deg,#065f46,#059669);transform:rotateY(180deg)}
+.cfront-sp{background:linear-gradient(135deg,#065f46,#059669)}
+.cback-sp{background:linear-gradient(135deg,#7c2d12,#ea580c);transform:rotateY(180deg)}
+.clabel{font-size:0.65rem;text-transform:uppercase;letter-spacing:2px;opacity:0.6;margin-bottom:12px}
+.ctext{font-size:1.35rem;font-weight:700;text-align:center;line-height:1.45;max-width:500px}
+.ctap{font-size:0.75rem;opacity:0.45;margin-top:14px}
+
+.fc-nav{display:flex;justify-content:center;gap:12px;margin-top:16px}
+.nbtn{padding:11px 28px;border-radius:11px;border:none;cursor:pointer;font-weight:800;font-size:0.9rem;transition:all 0.15s}
+.nbtn-prev{background:#1e1e35;color:#fff}
+.nbtn-next-ipc{background:#4f46e5;color:#fff}
+.nbtn-next-sp{background:#059669;color:#fff}
+.nbtn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.nbtn:disabled{opacity:0.25;cursor:not-allowed;transform:none;filter:none}
+
+/* QUIZ */
+.quiz-wrap{max-width:680px;margin:0 auto}
+.qscore{text-align:center;font-weight:800;font-size:0.95rem;color:#fbbf24;margin:12px 0 8px}
+.qbox{background:#1a1a30;border-radius:16px;padding:22px 24px;margin-bottom:16px}
+.qnum{font-size:0.75rem;color:#555;margin-bottom:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px}
+.qtext{font-size:1.15rem;font-weight:600;line-height:1.4}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.qopt{padding:13px 16px;border-radius:11px;border:2px solid #2a2a45;background:#0f0f1a;color:#fff;cursor:pointer;font-weight:600;text-align:left;transition:all 0.15s;font-size:0.9rem;line-height:1.3}
+.qopt:hover:not(.revealed){border-color:#7c3aed;background:rgba(124,58,237,0.1)}
+.qopt.correct{border-color:#10b981!important;background:rgba(16,185,129,0.18)!important;color:#6ee7b7}
+.qopt.wrong{border-color:#ef4444!important;background:rgba(239,68,68,0.15)!important;color:#fca5a5}
+.qopt.revealed{pointer-events:none}
+.qletter{color:#555;margin-right:8px;font-size:0.8rem;font-weight:900}
+.qnext-wrap{text-align:center;margin-top:12px}
+
+/* REFERENCE / FORMULA */
+.ref-wrap{max-width:680px;margin:0 auto}
+.rcard{background:#1a1a30;border-radius:16px;padding:22px;margin-bottom:14px}
+.rtitle{font-size:0.85rem;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:14px}
+.formula-big{font-size:2rem;font-weight:900;color:#a78bfa;text-align:center;padding:16px;background:#0f0f1a;border-radius:12px;margin-bottom:16px;font-family:'Courier New',monospace;letter-spacing:2px}
+.var-grid{display:grid;grid-template-columns:40px 1fr;gap:6px 14px}
+.vn{font-weight:900;color:#a78bfa;font-family:monospace;font-size:1rem;display:flex;align-items:center}
+.vd{color:#bbb;font-size:0.88rem;display:flex;align-items:center}
+
+.sh-table{width:100%;border-collapse:collapse}
+.sh-table th{padding:9px 12px;text-align:left;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:#555;border-bottom:1px solid #2a2a45}
+.sh-table td{padding:9px 12px;border-bottom:1px solid #1a1a2e;font-size:0.9rem}
+.sh-table td:first-child{color:#fbbf24;font-weight:800}
+.sh-table td:last-child{color:#666;font-size:0.8rem}
+
+.ht-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px}
+.ht-card{background:#0f0f1a;padding:14px;border-radius:12px;text-align:center}
+.ht-icon{font-size:1.6rem;margin-bottom:6px}
+.ht-name{font-weight:800;font-size:0.9rem;margin-bottom:4px}
+.ht-name.red{color:#ef4444}
+.ht-name.blue{color:#60a5fa}
+.ht-name.yellow{color:#fbbf24}
+.ht-desc{font-size:0.75rem;color:#888;line-height:1.4}
+.ht-ex{font-size:0.7rem;color:#555;margin-top:5px;font-style:italic}
+
+.solve-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
+.solve-box{background:#0f0f1a;padding:12px;border-radius:10px;text-align:center}
+.solve-lbl{font-size:0.68rem;color:#555;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px}
+.solve-eq{font-family:monospace;font-size:1.05rem;color:#a78bfa;font-weight:700}
+
+/* Conjugation tables */
+.conj-wrap{display:grid;gap:14px}
+.ctable-card{background:#0f0f1a;border-radius:12px;overflow:hidden}
+.ctable-header{padding:10px 14px;font-weight:800;font-size:0.85rem}
+.ch-ar{background:#7f1d1d;color:#fca5a5}
+.ch-er{background:#1e3a8a;color:#93c5fd}
+.ch-ir{background:#065f46;color:#6ee7b7}
+.ctable{width:100%;border-collapse:collapse}
+.ctable th{padding:7px 12px;text-align:left;font-size:0.68rem;text-transform:uppercase;letter-spacing:0.5px;color:#555;background:#0a0a15}
+.ctable td{padding:9px 12px;font-size:0.88rem;border-top:1px solid #1a1a2e}
+.ctable td:first-child{color:#fbbf24;font-weight:700;width:140px}
+.ctable td:nth-child(2){color:#ef4444;font-family:monospace;font-weight:800;font-size:0.95rem;width:70px}
+.ctable td:nth-child(3){font-weight:600}
+.ctable td:last-child{color:#666;font-size:0.82rem}
+
+.pron-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.pron-item{background:#0f0f1a;padding:10px 12px;border-radius:8px;font-size:0.88rem}
+.pron-sp{color:#fbbf24;font-weight:800;margin-right:8px}
+
+.diff-table{width:100%;border-collapse:collapse;margin-top:8px;text-align:center}
+.diff-table th{padding:9px;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;color:#555;border-bottom:1px solid #2a2a45}
+.diff-table th:first-child{text-align:left;color:#555}
+.diff-table td{padding:9px;border-bottom:1px solid #1a1a2e;font-size:0.88rem}
+.diff-table td:first-child{text-align:left;color:#fbbf24;font-weight:800}
+.diff-table .ar{color:#fca5a5;font-weight:700}
+.diff-table .er{color:#93c5fd;font-weight:700}
+.diff-table .ir{color:#6ee7b7;font-weight:700}
+.tip-box{background:#0f0f1a;border-left:3px solid #fbbf24;padding:10px 14px;border-radius:0 8px 8px 0;margin-top:12px;font-size:0.82rem;color:#aaa;line-height:1.5}
+.tip-box strong{color:#fbbf24}
+
+.hidden{display:none!important}
+
+@media(max-width:580px){
+  .qopts{grid-template-columns:1fr}
+  .ht-grid{grid-template-columns:1fr}
+  .solve-grid{grid-template-columns:1fr}
+  .pron-grid{grid-template-columns:1fr}
+  .header{padding:14px 18px}
+  .content{padding:0 14px 30px}
+  .tabs{padding:0 14px}
+  .ctext{font-size:1.05rem}
+  .formula-big{font-size:1.5rem}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">study<span>kit</span> 📚</div>
+  <div class="badges">
+    <span class="badge badge-yellow">BLOOKET READY</span>
+    <span class="badge badge-gray">IPC Thu Mar 27 &nbsp;•&nbsp; Spanish Tue Mar 31</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab tab-ipc" id="tab-ipc" onclick="switchSub('ipc')">🔬 IPC – Heat (Thu)</button>
+  <button class="tab tab-spanish dim" id="tab-spanish" onclick="switchSub('spanish')">🇪🇸 Spanish – Verbs (Tue)</button>
+</div>
+
+<div class="content">
+
+<!-- ═══════════════════════════════════════ IPC PANEL -->
+<div id="panel-ipc" class="panel active">
+  <div class="modes">
+    <button class="mbtn mbtn-flash active-mode" id="ipc-mbtn-flash" onclick="setMode('ipc','flash')">⚡ Flashcards</button>
+    <button class="mbtn mbtn-quiz" id="ipc-mbtn-quiz" onclick="setMode('ipc','quiz')">🎯 Quiz</button>
+    <button class="mbtn mbtn-ref" id="ipc-mbtn-ref" onclick="setMode('ipc','ref')">📐 Reference Sheet</button>
+  </div>
+
+  <!-- Flashcards -->
+  <div id="ipc-flash">
+    <div class="fc-wrap">
+      <div class="fc-stats">
+        <div class="fc-stat"><div class="fc-num" id="ipc-cur">1</div><div class="fc-lbl">Card</div></div>
+        <div class="fc-stat"><div class="fc-num" id="ipc-tot">—</div><div class="fc-lbl">Total</div></div>
+      </div>
+      <div class="pbar"><div class="pfill" id="ipc-pbar" style="width:0%"></div></div>
+      <div class="fc-hint">Click card to flip &nbsp;•&nbsp; <button class="shuf-btn" onclick="doShuffle('ipc')">🔀 Shuffle</button></div>
+      <div class="flashcard" id="ipc-card" onclick="flipCard('ipc')">
+        <div class="cface cfront-ipc">
+          <div class="clabel">Question</div>
+          <div class="ctext" id="ipc-q"></div>
+          <div class="ctap">tap to reveal ↓</div>
+        </div>
+        <div class="cface cback-ipc">
+          <div class="clabel">Answer</div>
+          <div class="ctext" id="ipc-a"></div>
+        </div>
+      </div>
+      <div class="fc-nav">
+        <button class="nbtn nbtn-prev" id="ipc-prev" onclick="go('ipc',-1)">← Prev</button>
+        <button class="nbtn nbtn-next-ipc" id="ipc-next" onclick="go('ipc',1)">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz -->
+  <div id="ipc-quiz" class="hidden">
+    <div class="quiz-wrap">
+      <div class="qscore" id="ipc-qscore">Score: 0 / 0</div>
+      <div class="pbar"><div class="pfill" id="ipc-qpbar" style="width:0%"></div></div>
+      <div class="qbox">
+        <div class="qnum" id="ipc-qnum">Question 1</div>
+        <div class="qtext" id="ipc-qq"></div>
+      </div>
+      <div class="qopts" id="ipc-qopts"></div>
+      <div class="qnext-wrap"><button class="nbtn nbtn-next-ipc hidden" id="ipc-qnext" onclick="nextQ('ipc')">Next →</button></div>
+    </div>
+  </div>
+
+  <!-- Reference -->
+  <div id="ipc-ref" class="hidden">
+    <div class="ref-wrap">
+      <div class="rcard">
+        <div class="rtitle">🔥 The Specific Heat Equation</div>
+        <div class="formula-big">q = m × c × ΔT</div>
+        <div class="var-grid">
+          <div class="vn">q</div><div class="vd">Heat energy — Joules (J)</div>
+          <div class="vn">m</div><div class="vd">Mass — kilograms (kg) or grams (g)</div>
+          <div class="vn">c</div><div class="vd">Specific heat capacity — J/kg·°C</div>
+          <div class="vn">ΔT</div><div class="vd">Change in temp — T<sub>final</sub> − T<sub>initial</sub> (°C)</div>
+        </div>
+      </div>
+      <div class="rcard">
+        <div class="rtitle">📐 Rearranging the Equation</div>
+        <div class="solve-grid">
+          <div class="solve-box"><div class="solve-lbl">Solve for q</div><div class="solve-eq">q = m × c × ΔT</div></div>
+          <div class="solve-box"><div class="solve-lbl">Solve for m</div><div class="solve-eq">m = q ÷ (c × ΔT)</div></div>
+          <div class="solve-box"><div class="solve-lbl">Solve for c</div><div class="solve-eq">c = q ÷ (m × ΔT)</div></div>
+          <div class="solve-box"><div class="solve-lbl">Solve for ΔT</div><div class="solve-eq">ΔT = q ÷ (m × c)</div></div>
+        </div>
+      </div>
+      <div class="rcard">
+        <div class="rtitle">📊 Specific Heat Values (c)</div>
+        <table class="sh-table">
+          <tr><th>Substance</th><th>c (J/kg·°C)</th><th>Notes</th></tr>
+          <tr><td>Water</td><td>4,180</td><td>HIGH — heats/cools very slowly</td></tr>
+          <tr><td>Lithium</td><td>3,580</td><td>HIGH</td></tr>
+          <tr><td>Aluminum</td><td>900</td><td>Medium</td></tr>
+          <tr><td>Iron</td><td>450</td><td>Medium-low</td></tr>
+          <tr><td>Cadmium</td><td>231</td><td>Low</td></tr>
+          <tr><td>Tungsten</td><td>134</td><td>LOW — heats/cools rapidly</td></tr>
+        </table>
+      </div>
+      <div class="rcard">
+        <div class="rtitle">🌡️ Heat Transfer Methods</div>
+        <div class="ht-grid">
+          <div class="ht-card">
+            <div class="ht-icon">🤝</div>
+            <div class="ht-name red">Conduction</div>
+            <div class="ht-desc">Direct contact between objects</div>
+            <div class="ht-ex">Metal spoon in hot soup</div>
+          </div>
+          <div class="ht-card">
+            <div class="ht-icon">🌊</div>
+            <div class="ht-name blue">Convection</div>
+            <div class="ht-desc">Heat moves through fluid or gas currents</div>
+            <div class="ht-ex">Boiling water, ocean currents, wind</div>
+          </div>
+          <div class="ht-card">
+            <div class="ht-icon">☀️</div>
+            <div class="ht-name yellow">Radiation</div>
+            <div class="ht-desc">Electromagnetic waves — NO medium needed</div>
+            <div class="ht-ex">Sun's heat reaching Earth through space</div>
+          </div>
+        </div>
+      </div>
+      <div class="rcard">
+        <div class="rtitle">🧠 Key Concepts to Know</div>
+        <div style="display:grid;gap:8px">
+          <div style="background:#0f0f1a;padding:11px 14px;border-radius:9px;font-size:0.87rem"><span style="color:#fbbf24;font-weight:800">Thermal Energy</span> — total energy of ALL particles in a substance</div>
+          <div style="background:#0f0f1a;padding:11px 14px;border-radius:9px;font-size:0.87rem"><span style="color:#fbbf24;font-weight:800">Heat</span> — transfer of thermal energy from a warmer to a cooler object</div>
+          <div style="background:#0f0f1a;padding:11px 14px;border-radius:9px;font-size:0.87rem"><span style="color:#fbbf24;font-weight:800">Heat direction</span> — always flows HOT → COLD</div>
+          <div style="background:#0f0f1a;padding:11px 14px;border-radius:9px;font-size:0.87rem"><span style="color:#fbbf24;font-weight:800">Thermal Equilibrium</span> — when both objects reach the same temp and heat transfer stops</div>
+          <div style="background:#0f0f1a;padding:11px 14px;border-radius:9px;font-size:0.87rem"><span style="color:#fbbf24;font-weight:800">High specific heat</span> = heats slowly, cools slowly (ocean) | <span style="color:#fbbf24;font-weight:800">Low</span> = heats fast, cools fast (metal)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SPANISH PANEL -->
+<div id="panel-spanish" class="panel">
+  <div class="modes">
+    <button class="mbtn mbtn-flash active-mode" id="spanish-mbtn-flash" onclick="setMode('spanish','flash')">⚡ Flashcards</button>
+    <button class="mbtn mbtn-quiz" id="spanish-mbtn-quiz" onclick="setMode('spanish','quiz')">🎯 Quiz</button>
+    <button class="mbtn mbtn-ref" id="spanish-mbtn-ref" onclick="setMode('spanish','ref')">📋 Conjugation Tables</button>
+  </div>
+
+  <!-- Flashcards -->
+  <div id="spanish-flash">
+    <div class="fc-wrap">
+      <div class="fc-stats">
+        <div class="fc-stat"><div class="fc-num" id="spanish-cur">1</div><div class="fc-lbl">Card</div></div>
+        <div class="fc-stat"><div class="fc-num" id="spanish-tot">—</div><div class="fc-lbl">Total</div></div>
+      </div>
+      <div class="pbar"><div class="pfill" id="spanish-pbar" style="width:0%;background:linear-gradient(90deg,#059669,#34d399)"></div></div>
+      <div class="fc-hint">Click card to flip &nbsp;•&nbsp; <button class="shuf-btn" onclick="doShuffle('spanish')">🔀 Shuffle</button></div>
+      <div class="flashcard" id="spanish-card" onclick="flipCard('spanish')">
+        <div class="cface cfront-sp">
+          <div class="clabel">Prompt</div>
+          <div class="ctext" id="spanish-q"></div>
+          <div class="ctap">tap to reveal ↓</div>
+        </div>
+        <div class="cface cback-sp">
+          <div class="clabel">Answer</div>
+          <div class="ctext" id="spanish-a"></div>
+        </div>
+      </div>
+      <div class="fc-nav">
+        <button class="nbtn nbtn-prev" id="spanish-prev" onclick="go('spanish',-1)">← Prev</button>
+        <button class="nbtn nbtn-next-sp" id="spanish-next" onclick="go('spanish',1)">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz -->
+  <div id="spanish-quiz" class="hidden">
+    <div class="quiz-wrap">
+      <div class="qscore" id="spanish-qscore">Score: 0 / 0</div>
+      <div class="pbar"><div class="pfill" id="spanish-qpbar" style="width:0%;background:linear-gradient(90deg,#059669,#34d399)"></div></div>
+      <div class="qbox">
+        <div class="qnum" id="spanish-qnum">Question 1</div>
+        <div class="qtext" id="spanish-qq"></div>
+      </div>
+      <div class="qopts" id="spanish-qopts"></div>
+      <div class="qnext-wrap"><button class="nbtn nbtn-next-sp hidden" id="spanish-qnext" onclick="nextQ('spanish')">Next →</button></div>
+    </div>
+  </div>
+
+  <!-- Reference -->
+  <div id="spanish-ref" class="hidden">
+    <div class="ref-wrap">
+      <div class="rcard">
+        <div class="rtitle">👤 Subject Pronouns</div>
+        <div class="pron-grid">
+          <div class="pron-item"><span class="pron-sp">yo</span>— I</div>
+          <div class="pron-item"><span class="pron-sp">nosotros/as</span>— we</div>
+          <div class="pron-item"><span class="pron-sp">tú</span>— you (informal)</div>
+          <div class="pron-item"><span class="pron-sp">vosotros/as</span>— you all (Spain)</div>
+          <div class="pron-item"><span class="pron-sp">él / ella / Ud.</span>— he / she / you (formal)</div>
+          <div class="pron-item"><span class="pron-sp">ellos / ellas / Uds.</span>— they / you all</div>
+        </div>
+        <div class="tip-box">An <strong>infinitive</strong> is the raw form of a verb (ends in -ar, -er, or -ir). It means "to ___". To conjugate: drop the ending, find the stem, add the right ending for your subject.</div>
+      </div>
+
+      <div class="rcard">
+        <div class="rtitle">🔴 -AR Verbs — hablar (to speak) · stem: habl-</div>
+        <div class="conj-wrap">
+          <div class="ctable-card">
+            <div class="ctable-header ch-ar">-AR endings</div>
+            <table class="ctable">
+              <tr><th>Pronoun</th><th>Ending</th><th>hablar</th><th>English</th></tr>
+              <tr><td>yo</td><td>-o</td><td>hablo</td><td>I speak</td></tr>
+              <tr><td>tú</td><td>-as</td><td>hablas</td><td>you speak</td></tr>
+              <tr><td>él/ella/Ud.</td><td>-a</td><td>habla</td><td>he/she speaks</td></tr>
+              <tr><td>nosotros</td><td>-amos</td><td>hablamos</td><td>we speak</td></tr>
+              <tr><td>vosotros</td><td>-áis</td><td>habláis</td><td>you all speak</td></tr>
+              <tr><td>ellos/Uds.</td><td>-an</td><td>hablan</td><td>they speak</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="rcard">
+        <div class="rtitle">🔵 -ER Verbs — comer (to eat) · stem: com-</div>
+        <div class="conj-wrap">
+          <div class="ctable-card">
+            <div class="ctable-header ch-er">-ER endings</div>
+            <table class="ctable">
+              <tr><th>Pronoun</th><th>Ending</th><th>comer</th><th>English</th></tr>
+              <tr><td>yo</td><td>-o</td><td>como</td><td>I eat</td></tr>
+              <tr><td>tú</td><td>-es</td><td>comes</td><td>you eat</td></tr>
+              <tr><td>él/ella/Ud.</td><td>-e</td><td>come</td><td>he/she eats</td></tr>
+              <tr><td>nosotros</td><td>-emos</td><td>comemos</td><td>we eat</td></tr>
+              <tr><td>vosotros</td><td>-éis</td><td>coméis</td><td>you all eat</td></tr>
+              <tr><td>ellos/Uds.</td><td>-en</td><td>comen</td><td>they eat</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="rcard">
+        <div class="rtitle">🟢 -IR Verbs — vivir (to live) · stem: viv-</div>
+        <div class="conj-wrap">
+          <div class="ctable-card">
+            <div class="ctable-header ch-ir">-IR endings</div>
+            <table class="ctable">
+              <tr><th>Pronoun</th><th>Ending</th><th>vivir</th><th>English</th></tr>
+              <tr><td>yo</td><td>-o</td><td>vivo</td><td>I live</td></tr>
+              <tr><td>tú</td><td>-es</td><td>vives</td><td>you live</td></tr>
+              <tr><td>él/ella/Ud.</td><td>-e</td><td>vive</td><td>he/she lives</td></tr>
+              <tr><td>nosotros</td><td>-imos</td><td>vivimos</td><td>we live</td></tr>
+              <tr><td>vosotros</td><td>-ís</td><td>vivís</td><td>you all live</td></tr>
+              <tr><td>ellos/Uds.</td><td>-en</td><td>viven</td><td>they live</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="rcard">
+        <div class="rtitle">⚡ Side-by-Side Comparison</div>
+        <table class="diff-table">
+          <tr><th>Pronoun</th><th class="ar">-AR</th><th class="er">-ER</th><th class="ir">-IR</th></tr>
+          <tr><td>yo</td><td class="ar">-o</td><td class="er">-o</td><td class="ir">-o</td></tr>
+          <tr><td>tú</td><td class="ar">-as</td><td class="er">-es</td><td class="ir">-es</td></tr>
+          <tr><td>él/ella/Ud.</td><td class="ar">-a</td><td class="er">-e</td><td class="ir">-e</td></tr>
+          <tr><td>nosotros</td><td class="ar">-amos</td><td class="er">-emos</td><td class="ir">-imos</td></tr>
+          <tr><td>vosotros</td><td class="ar">-áis</td><td class="er">-éis</td><td class="ir">-ís</td></tr>
+          <tr><td>ellos/Uds.</td><td class="ar">-an</td><td class="er">-en</td><td class="ir">-en</td></tr>
+        </table>
+        <div class="tip-box">
+          <strong>yo always = -o</strong> across all three types.<br>
+          <strong>-ER and -IR are identical</strong> except nosotros (-emos vs -imos) and vosotros (-éis vs -ís).<br>
+          <strong>-AR uses 'a' vowel</strong> (tú -as, él -a, ellos -an). ER/IR use 'e' vowel.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<script>
+// ── DATA ──────────────────────────────────────────────────
+const DATA = {
+  ipc: [
+    {q:"What is thermal energy?",a:"The TOTAL energy of all particles in a substance"},
+    {q:"What is heat?",a:"Transfer of thermal energy from a warmer object to a cooler one"},
+    {q:"Which direction does heat ALWAYS move?",a:"HOT → COLD (warm to cool). Always."},
+    {q:"What is thermal equilibrium?",a:"When both objects reach the same temperature and heat transfer stops"},
+    {q:"What is specific heat?",a:"Heat energy needed to raise 1 kg of a substance by 1°C"},
+    {q:"Water has HIGH specific heat. What does that mean in practice?",a:"It heats up slowly and cools down slowly — like the ocean"},
+    {q:"Metal has LOW specific heat. What does that mean?",a:"It heats up and cools rapidly — like a metal spoon in soup"},
+    {q:"Write the specific heat equation",a:"q = m × c × ΔT"},
+    {q:"In q = mcΔT, what is q?",a:"Heat energy — unit: Joules (J)"},
+    {q:"In q = mcΔT, what is m?",a:"Mass — unit: kg or g"},
+    {q:"In q = mcΔT, what is c?",a:"Specific heat capacity — unit: J/kg·°C"},
+    {q:"In q = mcΔT, what is ΔT?",a:"Change in temperature = T_final − T_initial (unit: °C)"},
+    {q:"How do you isolate c (specific heat)?",a:"c = q ÷ (m × ΔT)"},
+    {q:"How do you isolate m (mass)?",a:"m = q ÷ (c × ΔT)"},
+    {q:"How do you isolate ΔT?",a:"ΔT = q ÷ (m × c)"},
+    {q:"Specific heat of WATER",a:"4,180 J/kg·°C — highest common value"},
+    {q:"Specific heat of LITHIUM",a:"3,580 J/kg·°C"},
+    {q:"Specific heat of ALUMINUM",a:"900 J/kg·°C"},
+    {q:"Specific heat of IRON",a:"450 J/kg·°C"},
+    {q:"Specific heat of CADMIUM",a:"231 J/kg·°C"},
+    {q:"Specific heat of TUNGSTEN",a:"134 J/kg·°C — lowest, heats/cools very fast"},
+    {q:"CALC: 35 kg water, 22°C → 55°C, c=4180. Find q.",a:"q = 35 × 4180 × 33 = 4,827,900 J"},
+    {q:"CALC: 0.035 kg aluminum, 0°C → 100°C, c=900. Find q.",a:"q = 0.035 × 900 × 100 = 3,150 J"},
+    {q:"CALC: 0.0125 kg cadmium, 12°C → 457°C, c=231. Find q.",a:"q = 0.0125 × 231 × 445 ≈ 1,285 J"},
+    {q:"CALC: 0.541 kg tungsten, 30°C → 651°C, c=134. Find q.",a:"q = 0.541 × 134 × 621 ≈ 45,019 J"},
+    {q:"CALC: 28.1 kg lithium, 5°C → 832°C, c=3580. Find q.",a:"q = 28.1 × 3580 × 827 ≈ 83,237,606 J"},
+    {q:"Name the 3 types of heat transfer",a:"Conduction, Convection, Radiation"},
+    {q:"What is CONDUCTION?",a:"Heat transfer through DIRECT CONTACT between objects"},
+    {q:"What is CONVECTION?",a:"Heat transfer through movement of a FLUID (liquid or gas)"},
+    {q:"What is RADIATION?",a:"Heat transfer through electromagnetic waves — no medium required"},
+    {q:"Example of CONDUCTION",a:"Metal spoon heating up in hot soup (direct contact)"},
+    {q:"Example of CONVECTION",a:"Boiling water, ocean currents, hot air rising"},
+    {q:"Example of RADIATION",a:"Sun's heat reaching Earth through the vacuum of space"},
+    {q:"Which heat transfer type needs NO medium?",a:"RADIATION — can travel through a vacuum (like space)"},
+    {q:"A metal pan on a hot burner — which transfer type?",a:"CONDUCTION (direct contact between pan and burner)"},
+    {q:"If something has higher specific heat, does it take MORE or LESS energy to heat?",a:"MORE energy — it resists temperature change"},
+    {q:"Which object requires more heat: 150 kg copper (c=385) or 150 kg glass (c=840) raised 25°C?",a:"Glass requires more heat — higher specific heat"},
+  ],
+  spanish: [
+    {q:"What is an INFINITIVE?",a:"The base form of a verb — ends in -ar, -er, or -ir. Means 'to ___'"},
+    {q:"What does CONJUGATING a verb mean?",a:"Changing the verb ending to match the subject (who does the action)"},
+    {q:"How do you find the STEM of a verb?",a:"Drop the infinitive ending (-ar, -er, or -ir). What's left is the stem."},
+    {q:"What is the stem of HABLAR?",a:"habl- (drop -ar)"},
+    {q:"What is the stem of COMER?",a:"com- (drop -er)"},
+    {q:"What is the stem of VIVIR?",a:"viv- (drop -ir)"},
+    {q:"-AR ending for YO",a:"-o → yo hablo (I speak)"},
+    {q:"-AR ending for TÚ",a:"-as → tú hablas (you speak)"},
+    {q:"-AR ending for ÉL/ELLA/UD.",a:"-a → él habla (he speaks)"},
+    {q:"-AR ending for NOSOTROS",a:"-amos → nosotros hablamos (we speak)"},
+    {q:"-AR ending for VOSOTROS",a:"-áis → vosotros habláis (you all speak)"},
+    {q:"-AR ending for ELLOS/UDS.",a:"-an → ellos hablan (they speak)"},
+    {q:"-ER ending for YO",a:"-o → yo como (I eat)"},
+    {q:"-ER ending for TÚ",a:"-es → tú comes (you eat)"},
+    {q:"-ER ending for ÉL/ELLA/UD.",a:"-e → él come (he eats)"},
+    {q:"-ER ending for NOSOTROS",a:"-emos → nosotros comemos (we eat)"},
+    {q:"-ER ending for VOSOTROS",a:"-éis → vosotros coméis (you all eat)"},
+    {q:"-ER ending for ELLOS/UDS.",a:"-en → ellos comen (they eat)"},
+    {q:"-IR ending for YO",a:"-o → yo vivo (I live)"},
+    {q:"-IR ending for TÚ",a:"-es → tú vives (you live)"},
+    {q:"-IR ending for ÉL/ELLA/UD.",a:"-e → él vive (he lives)"},
+    {q:"-IR ending for NOSOTROS",a:"-imos → nosotros vivimos (we live)"},
+    {q:"-IR ending for VOSOTROS",a:"-ís → vosotros vivís (you all live)"},
+    {q:"-IR ending for ELLOS/UDS.",a:"-en → ellos viven (they live)"},
+    {q:"What ending does YO ALWAYS use for all 3 verb types?",a:"-o every time, no exceptions"},
+    {q:"How do -ER and -IR nosotros forms differ?",a:"-ER = -emos | -IR = -imos"},
+    {q:"How do -ER and -IR vosotros forms differ?",a:"-ER = -éis | -IR = -ís"},
+    {q:"How are tú, él, and ellos forms the same for -ER and -IR?",a:"Identical endings: -es, -e, -en"},
+    {q:"Key difference between -AR and -ER/-IR for tú, él, ellos?",a:"-AR uses 'a' vowel (-as,-a,-an). -ER/-IR use 'e' vowel (-es,-e,-en)"},
+    {q:"hablar", a:"to speak (-AR)"},
+    {q:"trabajar", a:"to work (-AR)"},
+    {q:"caminar", a:"to walk (-AR)"},
+    {q:"escuchar", a:"to listen (-AR)"},
+    {q:"bailar", a:"to dance (-AR)"},
+    {q:"mirar", a:"to look/watch (-AR)"},
+    {q:"comer", a:"to eat (-ER)"},
+    {q:"beber", a:"to drink (-ER)"},
+    {q:"leer", a:"to read (-ER)"},
+    {q:"correr", a:"to run (-ER)"},
+    {q:"vivir", a:"to live (-IR)"},
+    {q:"escribir", a:"to write (-IR)"},
+    {q:"abrir", a:"to open (-IR)"},
+    {q:"Conjugate HABLAR → nosotros", a:"hablamos"},
+    {q:"Conjugate COMER → tú", a:"comes"},
+    {q:"Conjugate VIVIR → ellos", a:"viven"},
+    {q:"Conjugate TRABAJAR → yo", a:"trabajo"},
+    {q:"Conjugate BEBER → él", a:"bebe"},
+    {q:"Conjugate ESCRIBIR → nosotros", a:"escribimos"},
+    {q:"Conjugate ESCUCHAR → ustedes", a:"escuchan"},
+    {q:"Conjugate CORRER → vosotros", a:"corréis"},
+    {q:"Conjugate CAMINAR → ella", a:"camina"},
+    {q:"Conjugate VIVIR → tú", a:"vives"},
+    {q:"Conjugate LEER → yo", a:"leo"},
+    {q:"Conjugate HABLAR → ellas", a:"hablan"},
+  ]
+};
+
+// ── STATE ──────────────────────────────────────────────────
+const S = {
+  ipc:     { idx:0, cards:[...DATA.ipc],    qi:0, qs:0, qcards:[] },
+  spanish: { idx:0, cards:[...DATA.spanish], qi:0, qs:0, qcards:[] }
+};
+
+// ── FLASHCARDS ─────────────────────────────────────────────
+function render(sub) {
+  const s = S[sub];
+  const c = s.cards[s.idx];
+  document.getElementById(sub+'-q').textContent = c.q;
+  document.getElementById(sub+'-a').textContent = c.a;
+  document.getElementById(sub+'-cur').textContent = s.idx+1;
+  document.getElementById(sub+'-tot').textContent = s.cards.length;
+  document.getElementById(sub+'-card').classList.remove('flipped');
+  document.getElementById(sub+'-pbar').style.width = ((s.idx+1)/s.cards.length*100)+'%';
+  document.getElementById(sub+'-prev').disabled = s.idx===0;
+  document.getElementById(sub+'-next').disabled = s.idx===s.cards.length-1;
+}
+function flipCard(sub){ document.getElementById(sub+'-card').classList.toggle('flipped'); }
+function go(sub,d){ const s=S[sub]; s.idx=Math.max(0,Math.min(s.cards.length-1,s.idx+d)); render(sub); }
+function doShuffle(sub){
+  const s=S[sub];
+  s.cards=[...DATA[sub]].sort(()=>Math.random()-0.5);
+  s.idx=0; render(sub);
+}
+
+// ── QUIZ ───────────────────────────────────────────────────
+function startQuiz(sub){
+  const s=S[sub];
+  s.qcards=[...DATA[sub]].sort(()=>Math.random()-0.5);
+  s.qi=0; s.qs=0;
+  renderQ(sub);
+}
+function renderQ(sub){
+  const s=S[sub];
+  if(s.qi>=s.qcards.length){
+    document.getElementById(sub+'-qq').textContent='🎉 Done! Score: '+s.qs+' / '+s.qcards.length;
+    document.getElementById(sub+'-qopts').innerHTML=
+      '<button class="nbtn nbtn-next-'+(sub==='ipc'?'ipc':'sp')+'" onclick="startQuiz(\''+sub+'\')">Restart 🔄</button>';
+    document.getElementById(sub+'-qnext').classList.add('hidden');
+    return;
+  }
+  const cur=s.qcards[s.qi];
+  const wrong=DATA[sub].filter(c=>c.a!==cur.a).sort(()=>Math.random()-0.5).slice(0,3).map(c=>c.a);
+  const opts=[cur.a,...wrong].sort(()=>Math.random()-0.5);
+  const letters=['A','B','C','D'];
+  document.getElementById(sub+'-qnum').textContent='Question '+(s.qi+1)+' of '+s.qcards.length;
+  document.getElementById(sub+'-qq').textContent=cur.q;
+  document.getElementById(sub+'-qscore').textContent='Score: '+s.qs+' / '+s.qi;
+  document.getElementById(sub+'-qpbar').style.width=(s.qi/s.qcards.length*100)+'%';
+  document.getElementById(sub+'-qnext').classList.add('hidden');
+  document.getElementById(sub+'-qopts').innerHTML=opts.map((o,i)=>
+    `<button class="qopt" data-ans="${o}" onclick="pick(this,'${sub}','${cur.a.replace(/'/g,"\\'")}')"><span class="qletter">${letters[i]}.</span>${o}</button>`
+  ).join('');
+}
+function pick(btn,sub,correct){
+  document.querySelectorAll('#'+sub+'-qopts .qopt').forEach(b=>{
+    b.classList.add('revealed');
+    if(b.dataset.ans===correct) b.classList.add('correct');
+  });
+  if(btn.dataset.ans===correct) S[sub].qs++;
+  else btn.classList.add('wrong');
+  document.getElementById(sub+'-qscore').textContent='Score: '+S[sub].qs+' / '+(S[sub].qi+1);
+  document.getElementById(sub+'-qnext').classList.remove('hidden');
+}
+function nextQ(sub){ S[sub].qi++; renderQ(sub); }
+
+// ── MODE + TAB SWITCHING ───────────────────────────────────
+const modes=['flash','quiz','ref'];
+function setMode(sub,mode){
+  modes.forEach(m=>{
+    const el=document.getElementById(sub+'-'+m);
+    if(el) el.classList.toggle('hidden',m!==mode);
+    const btn=document.getElementById(sub+'-mbtn-'+m);
+    if(btn) btn.classList.toggle('active-mode',m===mode);
+  });
+  if(mode==='quiz') startQuiz(sub);
+}
+function switchSub(sub){
+  ['ipc','spanish'].forEach(s=>{
+    document.getElementById('panel-'+s).classList.toggle('active',s===sub);
+    document.getElementById('tab-'+s).classList.toggle('dim',s!==sub);
+  });
+  render(sub);
+}
+
+// ── INIT ───────────────────────────────────────────────────
+render('ipc');
+render('spanish');
+</script>
+</body>
+</html>
